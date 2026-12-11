@@ -6,7 +6,7 @@ export function mount(ctx){
   const dateInLagos=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 
   const art=p=>{
-    const photos={chicken:'flock.png',noiler:'poultry.png',broiler:'broiler.png','old-layer':'flock.png','local-turkey':'local-turkey.png'};
+    const photos={chicken:'flock.png',noiler:'poultry.png',broiler:'broiler.png','old-layer':'flock.png','local-turkey':'local-turkey.png','imported-turkey':'imported-turkey.png'};
     const photo=photos[p.id];
     return photo
       ?`<div class="product-art ${esc(p.id)}"><img src="/assets/${photo}" alt="${esc(p.name)} photo"><small>Illustrative farm photo</small></div>`
