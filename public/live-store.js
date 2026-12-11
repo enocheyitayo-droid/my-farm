@@ -36,7 +36,7 @@ export function mount(ctx){
   }
 
   function renderBrowse(){
-    app.innerHTML=`<section class="shop-intro"><div class="eyebrow">Kings Delights Farms · Live poultry orders</div><h1>Choose the birds for your table.</h1><p>Pick a type, size or age, and quantity. We confirm stock, final price and your preferred date before payment.</p></section>
+    app.innerHTML=`<section class="shop-intro"><div class="eyebrow">Kings Delights Farms · Live poultry orders</div><h1>Choose the birds for your table.</h1><p>Pick a type, size or age, and quantity. We confirm stock, final price and your preferred date before payment.</p><p class="muted" style="margin-top:8px"><strong>All prices are negotiable</strong> — the farm will confirm your final price before any payment is due.</p></section>
     <section><div class="section-heading"><div><div class="eyebrow">Our poultry</div><h2>Browse the selection</h2></div><span class="muted">Sizes and ages are per bird</span></div>
     <div class="poultry-grid">${products.map(p=>`<article class="poultry-card" data-product="${esc(p.id)}">${art(p)}<div class="poultry-card-body"><div class="eyebrow">${/turkey/i.test(p.name)?'Turkey':'Farm raised'}</div><h3>${esc(p.name)}</h3><p class="muted">Choose a size or age, then add the number you want.</p><label>Size / age<select class="variant">${p.variants.filter(v=>v.available).map(v=>`<option value="${esc(v.id)}" data-price="${v.price??''}">${esc(v.label)}${Number.isSafeInteger(v.price)&&v.price>0?' · '+cash(v.price):''}</option>`).join('')}</select></label><label>Quantity<input class="quantity" type="number" min="1" max="1000" step="1" value="1"></label><div class="price-hint">Price confirmed by the farm</div><button type="button" class="add-to-cart" ${p.variants.some(v=>v.available)?'':'disabled'}>Add to cart</button></div></article>`).join('')}</div></section>`;
     app.querySelectorAll('.poultry-card').forEach(card=>{
@@ -61,7 +61,7 @@ export function mount(ctx){
     app.innerHTML=`${renderSteps()}<h1>Your bag</h1>
     ${!cart.length?'<p>Your bag is empty.</p><button type="button" class="back-browse secondary">Continue browsing</button>':`
     <div class="order-builder"><div class="cart-list">${cart.map((line,i)=>`<div class="cart-line"><div><strong>${esc(line.productName)}</strong><small>${esc(line.variantLabel)} · ${line.price!==null?cash(line.price)+' each':'price to be confirmed'}</small></div><label class="cart-qty">Qty<input data-qty="${i}" type="number" min="1" max="1000" value="${line.quantity}"></label><button type="button" class="remove-line" data-remove="${i}">Remove</button></div>`).join('')}</div>
-    <div class="order-total">${total!==null?`Estimated subtotal <strong>${cash(total)}</strong><small>Delivery and processing fees confirmed separately.</small>`:'The farm will confirm your total before payment.'}</div></div>
+    <div class="order-total">${total!==null?`Estimated subtotal <strong>${cash(total)}</strong><small>All prices are negotiable. Delivery and processing fees confirmed separately.</small>`:'The farm will confirm your total before payment. All prices are negotiable.'}</div></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px"><button type="button" class="back-browse secondary">Add more birds</button><button type="button" class="go-details">Continue to checkout</button></div>`}`;
     app.querySelector('.back-browse')?.addEventListener('click',()=>{step='browse';render();});
     app.querySelector('.go-details')?.addEventListener('click',()=>{step='details';render();});
@@ -116,7 +116,7 @@ export function mount(ctx){
       <p class="confirmation-ref">${esc(r.id)}</p>
       <p>Thank you, <strong>${esc(d.name)}</strong>. Your order request has been received and is being reviewed.</p>
       <p>A confirmation message will be sent to <strong>${esc(d.phone)}</strong>${d.email?' and <strong>'+esc(d.email)+'</strong>':''} shortly.</p>
-      <p class="muted" style="margin-top:24px">We will confirm stock, your final price, and preferred date before any payment is due. Save this page for your reference.</p>
+      <p class="muted" style="margin-top:24px">We will confirm stock, your final price, and preferred date before any payment is due. All prices are negotiable. Save this page for your reference.</p>
       <div style="margin-top:30px"><a class="button" href="/farms/customer#${new URLSearchParams({id:r.id,token:r.token})}">View your order</a><a class="button secondary" href="/farms/live">Browse more birds</a></div>
     </div>`;
     const existing=document.querySelector('.cart-badge');if(existing)existing.remove();
