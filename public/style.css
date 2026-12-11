@@ -3,14 +3,14 @@
 body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.65 'Segoe UI',system-ui,-apple-system,sans-serif}
 
 /* Header */
-header{padding:18px 5%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);align-items:center;background:var(--green-dark)}
-.brand{font-weight:700;letter-spacing:1.5px;text-decoration:none;color:#fff;display:flex;align-items:center;gap:10px}
+header{padding:18px 5%;display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);align-items:center;background:var(--cream)}
+.brand{font-weight:700;letter-spacing:1.5px;text-decoration:none;color:var(--green);display:flex;align-items:center;gap:10px}
 .brand span{display:flex;flex-direction:column;line-height:1.2}
-.brand small{font-size:11px;letter-spacing:3px;color:var(--gold-light);font-weight:600}
-.brand .brand-mark{font-size:24px;color:var(--gold-light)}
+.brand small{font-size:11px;letter-spacing:3px;color:var(--gold);font-weight:600}
+.brand .brand-mark{font-size:24px;color:var(--gold)}
 nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-nav a{color:rgba(255,255,255,.85);text-decoration:none;padding:8px 14px;border-radius:6px;font-size:14px;font-weight:500;transition:background .2s,color .2s}
-nav a:hover,nav a[aria-current="page"]{background:rgba(255,255,255,.12);color:#fff}
+nav a{color:var(--green);text-decoration:none;padding:8px 14px;border-radius:6px;font-size:14px;font-weight:500;transition:background .2s,color .2s}
+nav a:hover,nav a[aria-current="page"]{background:rgba(26,77,53,.08);color:var(--green-dark)}
 
 /* Links & Buttons */
 a{color:var(--green)}
@@ -110,7 +110,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 /* Mobile */
 @media(max-width:750px){
   header{display:flex;flex-wrap:wrap;padding:14px 5%}
-  .menu-toggle{display:block;background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;margin:0;padding:8px 14px;font-size:13px}
+  .menu-toggle{display:block;background:transparent;border:1px solid var(--green);color:var(--green);margin:0;padding:8px 14px;font-size:13px}
   .menu-toggle span{margin-left:6px}
   nav{display:none;gap:4px;font-size:14px;margin-top:8px;width:100%;flex-direction:column}
   nav a{padding:10px 14px}
