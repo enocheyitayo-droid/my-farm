@@ -52,10 +52,10 @@
 /* Order receipt */
 .order-receipt{margin:22px 0}
 
-/* Cart floating badge */
-.cart-badge{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;border-radius:50px;padding:14px 24px;font-size:15px;font-weight:600;cursor:pointer;z-index:15;box-shadow:0 4px 20px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;animation:slideUp .3s ease;transition:transform .2s}
-.cart-badge:hover{transform:scale(1.05)}
-.cart-badge-count{background:var(--gold);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+/* Cart sticky bar at top */
+.cart-badge{position:sticky;top:0;z-index:15;background:var(--green);color:#fff;border-radius:0;padding:14px 24px;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 -24px;width:calc(100% + 48px);box-shadow:0 2px 12px rgba(0,0,0,.15);border:0;transition:background .2s}
+.cart-badge:hover{background:var(--green-dark);transform:none}
+.cart-badge-count{background:var(--gold);color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
 
 /* Step indicators */
 .checkout-steps{display:flex;gap:0;margin:0 0 30px;padding:0;list-style:none;counter-reset:step}

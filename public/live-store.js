@@ -21,11 +21,12 @@ export function mount(ctx){
     if(existing)existing.remove();
     if(!cart.length||step!=='browse')return;
     const count=totalItems();
+    const total=totalPrice();
     const badge=document.createElement('button');
     badge.className='cart-badge';
-    badge.innerHTML=`<span class="cart-badge-count">${count}</span> View your bag`;
+    badge.innerHTML=`<span class="cart-badge-count">${count}</span> View your bag${total!==null?' · '+ctx.cash(total):''}`;
     badge.onclick=()=>{step='bag';render();};
-    document.body.appendChild(badge);
+    app.prepend(badge);
   }
 
   function renderSteps(){
