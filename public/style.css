@@ -107,6 +107,22 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .confirmation-page p{color:#3d5a47;font-size:16px;line-height:1.7}
 .confirmation-ref{display:inline-block;background:var(--soft);padding:10px 20px;border-radius:8px;font-family:monospace;font-size:15px;font-weight:600;color:var(--green);margin:12px 0}
 
+/* Admin order detail card */
+.order-detail-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
+.order-detail-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--soft);font-size:14px}
+.order-detail-row strong{color:#3a5240;min-width:100px;flex-shrink:0}
+.order-detail-row span{text-align:right;word-break:break-word}
+.order-detail-row a{color:var(--green)}
+.order-total-row{border-bottom:2px solid var(--green);font-size:16px}
+.order-total-row span{color:var(--green);font-weight:700}
+.order-items{padding:10px 0;border-bottom:1px solid var(--soft)}
+.order-items>strong{display:block;color:#3a5240;font-size:14px;margin-bottom:6px}
+.order-item-line{padding:5px 0 5px 12px;font-size:14px;border-left:3px solid var(--gold);margin:4px 0}
+.wa-admin-btn{display:block;text-align:center;margin:16px 0 10px;background:#25d366;border-color:#25d366;font-size:15px}
+.wa-admin-btn:hover{background:#1da851}
+.raw-json{margin:8px 0;border:0}
+.raw-json summary{font-size:12px;color:#8a9b8e}
+
 /* Mobile */
 @media(max-width:750px){
   header{display:flex;flex-wrap:wrap;padding:14px 5%}
@@ -127,6 +143,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
   .service-story img{height:260px;border-radius:100px 100px 8px 8px}
 
   /* Admin panel mobile */
+  .order-detail-card{padding:14px}
+  .order-detail-row{flex-direction:column;gap:2px}
+  .order-detail-row span{text-align:left}
+  .wa-admin-btn{padding:16px;font-size:16px}
   pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-width:100%;overflow-x:auto}
   form{max-width:100%}
   details{word-break:break-word}
