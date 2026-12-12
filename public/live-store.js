@@ -115,9 +115,20 @@ export function mount(ctx){
       <h1>Order request received!</h1>
       <p class="confirmation-ref">${esc(r.id)}</p>
       <p>Thank you, <strong>${esc(d.name)}</strong>. Your order request has been received and is being reviewed.</p>
-      <p>A confirmation message will be sent to <strong>${esc(d.phone)}</strong>${d.email?' and <strong>'+esc(d.email)+'</strong>':''} shortly.</p>
-      <p class="muted" style="margin-top:24px">We will confirm stock, your final price, and preferred date before any payment is due. All prices are negotiable. Save this page for your reference.</p>
-      <div style="margin-top:30px"><a class="button" href="/farms/customer#${new URLSearchParams({id:r.id,token:r.token})}">View your order</a><a class="button secondary" href="/farms/live">Browse more birds</a></div>
+      <p>We will confirm stock, your final price, and preferred date before any payment is due. All prices are negotiable.</p>
+      <div class="confirmation-summary" style="background:#f5f0e8;padding:16px 20px;border-radius:10px;margin:20px 0;text-align:left">
+        <strong>Your order summary</strong>
+        <p style="margin:8px 0">${cart.map(x=>`${esc(x.productName)} · ${esc(x.variantLabel)} × ${x.quantity}${x.price!==null?' · '+ctx.cash(x.price*x.quantity):''}`).join('<br>')}</p>
+        <p style="margin:4px 0">Preparation: <strong>${esc(d.preparation==='home-processing'?'Home processing':d.preparation==='dressed'?'Dressed at farm':'Live')}</strong> · ${esc(d.fulfillment==='delivery'?'Delivery':'Pickup')}</p>
+        <p style="margin:4px 0">Preferred date: <strong>${esc(d.date)}</strong> · ${esc(d.window||'Flexible')}</p>
+        ${d.address?'<p style="margin:4px 0">Address: '+esc(d.address)+'</p>':''}
+      </div>
+      <p class="muted">Delivery fees: ₦3,000 within Ibadan · Dressed + delivery ₦3,000 · Home dressing + delivery ₦5,000 · Turkey dressed delivery ₦5,000 · Turkey home service ₦10,000. These will be added to your final confirmed price.</p>
+      <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
+        <a class="button" href="/farms/customer#${new URLSearchParams({id:r.id,token:r.token})}">View your order</a>
+        <a class="button secondary" href="${ctx.wa('Hi Kings Delights Farms! I just placed order '+r.id+'. My name is '+d.name+'. Please confirm my order. Thank you!')}">Chat with us on WhatsApp</a>
+      </div>
+      <p class="muted" style="margin-top:16px">Save this page for your reference.</p>
     </div>`;
     const existing=document.querySelector('.cart-badge');if(existing)existing.remove();
   }
