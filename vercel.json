@@ -4,6 +4,7 @@
     "api/[...path].mjs": { "maxDuration": 30 }
   },
   "rewrites": [
+    { "source": "/api/:match*", "destination": "/api/[...path]" },
     { "source": "/farms", "destination": "/index.html" },
     { "source": "/farms/:path*", "destination": "/index.html" }
   ],
