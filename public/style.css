@@ -125,4 +125,19 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
   .bird-collage .flock-photo{height:270px;border-radius:100px 100px 8px 8px}
   .bird-portrait img{height:130px}
   .service-story img{height:260px;border-radius:100px 100px 8px 8px}
+
+  /* Admin panel mobile */
+  pre{white-space:pre-wrap;word-break:break-word;font-size:12px;max-width:100%;overflow-x:auto}
+  form{max-width:100%}
+  details{word-break:break-word}
+  details pre{background:var(--soft);padding:12px;border-radius:8px;max-height:300px;overflow:auto;-webkit-overflow-scrolling:touch}
+  details form .grid{grid-template-columns:1fr}
+  details h3{font-size:15px;margin-top:20px}
+  details form textarea{min-height:80px;font-size:13px}
+  #records details summary{font-size:13px;padding:10px 0}
+  #logout{width:100%;margin-bottom:16px}
+  #search{font-size:16px}
+  .panel{padding:16px}
+  table{font-size:13px}
+  td,th{padding:8px 6px}
 }
