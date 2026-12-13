@@ -113,6 +113,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .order-detail-row strong{color:#3a5240;min-width:100px;flex-shrink:0}
 .order-detail-row span{text-align:right;word-break:break-word}
 .order-detail-row a{color:var(--green)}
+.order-name-row span{font-size:18px;font-weight:700;color:var(--green)}
+.order-phone-row span{font-size:16px;font-weight:600}
+.order-phone-row a{color:var(--green);text-decoration:underline}
 .order-total-row{border-bottom:2px solid var(--green);font-size:16px}
 .order-total-row span{color:var(--green);font-weight:700}
 .order-items{padding:10px 0;border-bottom:1px solid var(--soft)}
