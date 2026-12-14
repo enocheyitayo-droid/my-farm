@@ -1,5 +1,5 @@
 /* Store & catalog styles - Kings Delights Farms */
-.shop-intro{padding:30px 0 10px}.shop-intro h1{color:var(--green)}.shop-intro p{color:#3d5a47;max-width:700px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:30px 0 18px}.section-heading h2,.order-builder h2{margin:5px 0 10px;color:var(--green)}
+.shop-intro{padding:30px 0 10px}.shop-intro h1{color:var(--green)}.shop-intro p{color:#3d5a47;max-width:700px}.livestock-gallery{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}.livestock-banner{display:block;width:100%;height:270px;margin-top:22px;object-fit:cover;object-position:center 48%;border-radius:14px;box-shadow:var(--shadow)}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:30px 0 18px}.section-heading h2,.order-builder h2{margin:5px 0 10px;color:var(--green)}
 
 /* Product grid */
 .poultry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
@@ -89,6 +89,8 @@
 @media(max-width:900px){.poultry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.choice-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){
   .shop-intro{padding-top:20px}
+  .livestock-gallery{grid-template-columns:1fr}
+  .livestock-banner{height:210px;margin-top:12px}
   .poultry-grid{grid-template-columns:1fr}
   .product-art{height:180px}
   .section-heading{display:block}

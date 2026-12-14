@@ -6,11 +6,12 @@ export function mount(ctx){
   const dateInLagos=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 
   const art=p=>{
-    const photos={chicken:'flock.png',noiler:'noiler.jpg',broiler:'broiler.png','old-layer':'flock.png','local-turkey':'local-turkey.png','imported-turkey':'imported-turkey.png'};
+    const photos={chicken:'flock.png',noiler:'noiler.jpg',broiler:'broiler.png','old-layer':'flock.png','local-turkey':'local-turkey.png','imported-turkey':'imported-turkey.png',ram:'ram.png',goat:'goat.png'};
     const photo=photos[p.id];
+    const animalIcons={ram:'🐏',goat:'🐐',cow:'🐄'};
     return photo
-      ?`<div class="product-art ${esc(p.id)}"><img src="/assets/${photo}" alt="${esc(p.name)} photo"><small>Illustrative farm photo</small></div>`
-      :`<div class="product-art ${esc(p.id)} turkey-placeholder"><span aria-hidden="true">🦃</span><small>Turkey photo coming soon</small></div>`;
+      ?`<div class="product-art ${esc(p.id)}"><img src="/assets/${photo}" alt="${esc(p.name)} photo"></div>`
+      :`<div class="product-art ${esc(p.id)} turkey-placeholder"><span aria-hidden="true">${animalIcons[p.id]||(/turkey/i.test(p.name)?'🦃':'🐓')}</span><small>${esc(p.name)} photo coming soon</small></div>`;
   };
 
   function totalItems(){return cart.reduce((n,x)=>n+x.quantity,0);}
@@ -36,9 +37,9 @@ export function mount(ctx){
   }
 
   function renderBrowse(){
-    app.innerHTML=`<section class="shop-intro"><div class="eyebrow">Kings Delights Farms · Live poultry orders</div><h1>Choose the birds for your table.</h1><p>Pick a type, size or age, and quantity. We confirm stock, final price and your preferred date before payment.</p><p class="muted" style="margin-top:8px"><strong>All prices are negotiable</strong> — the farm will confirm your final price before any payment is due.</p></section>
-    <section><div class="section-heading"><div><div class="eyebrow">Our poultry</div><h2>Browse the selection</h2></div><span class="muted">Sizes and ages are per bird</span></div>
-    <div class="poultry-grid">${products.map(p=>`<article class="poultry-card" data-product="${esc(p.id)}">${art(p)}<div class="poultry-card-body"><div class="eyebrow">${/turkey/i.test(p.name)?'Turkey':'Farm raised'}</div><h3>${esc(p.name)}</h3><p class="muted">Choose a size or age, then add the number you want.</p><label>Size / age<select class="variant">${p.variants.filter(v=>v.available).map(v=>`<option value="${esc(v.id)}" data-price="${v.price??''}">${esc(v.label)}${Number.isSafeInteger(v.price)&&v.price>0?' · '+cash(v.price):''}</option>`).join('')}</select></label><label>Quantity<input class="quantity" type="number" min="1" max="1000" step="1" value="1"></label><div class="price-hint">Price confirmed by the farm</div><button type="button" class="add-to-cart" ${p.variants.some(v=>v.available)?'':'disabled'}>Add to cart</button></div></article>`).join('')}</div></section>`;
+    app.innerHTML=`<section class="shop-intro"><div class="eyebrow">Kings Delights Farms · Farm animal orders</div><h1>Choose animals for your table.</h1><p>Browse poultry, rams, goats and cows. Pick a type, size or age, and quantity. We confirm stock and your preferred date before payment.</p><p class="muted" style="margin-top:8px"><strong>Prices are negotiable and include delivery.</strong> The farm will confirm your final price and delivery details before any payment is due.</p><div class="livestock-gallery"><img class="livestock-banner" src="/assets/livestock-banner.jpeg" alt="Rams and goats at Kings Delights Farms"><img class="livestock-banner" src="/assets/ram-herd.png" alt="A group of farm rams"></div></section>
+    <section><div class="section-heading"><div><div class="eyebrow">Our farm animals</div><h2>Browse the selection</h2></div><span class="muted">Sizes and ages are per animal</span></div>
+    <div class="poultry-grid">${products.map(p=>`<article class="poultry-card" data-product="${esc(p.id)}">${art(p)}<div class="poultry-card-body"><div class="eyebrow">${/turkey/i.test(p.name)?'Turkey':/ram|goat|cow/i.test(p.name)?'Livestock':'Farm raised'}</div><h3>${esc(p.name)}</h3><p class="muted">Choose a size or age, then add the number you want.</p><label>Size / age<select class="variant">${p.variants.filter(v=>v.available).map(v=>`<option value="${esc(v.id)}" data-price="${v.price??''}">${esc(v.label)}${Number.isSafeInteger(v.price)&&v.price>0?' · '+cash(v.price):''}</option>`).join('')}</select></label><label>Quantity<input class="quantity" type="number" min="1" max="1000" step="1" value="1"></label><div class="price-hint">Price confirmed by the farm</div><button type="button" class="add-to-cart" ${p.variants.some(v=>v.available)?'':'disabled'}>Add to cart</button></div></article>`).join('')}</div></section>`;
     app.querySelectorAll('.poultry-card').forEach(card=>{
       const product=products.find(p=>p.id===card.dataset.product),variant=card.querySelector('.variant'),hint=card.querySelector('.price-hint');
       const updateHint=()=>{const v=product.variants.find(x=>x.id===variant.value);hint.textContent=Number.isSafeInteger(v?.price)&&v.price>0?cash(v.price)+' per bird':'Price confirmed by the farm';};
@@ -61,8 +62,8 @@ export function mount(ctx){
     app.innerHTML=`${renderSteps()}<h1>Your bag</h1>
     ${!cart.length?'<p>Your bag is empty.</p><button type="button" class="back-browse secondary">Continue browsing</button>':`
     <div class="order-builder"><div class="cart-list">${cart.map((line,i)=>`<div class="cart-line"><div><strong>${esc(line.productName)}</strong><small>${esc(line.variantLabel)} · ${line.price!==null?cash(line.price)+' each':'price to be confirmed'}</small></div><label class="cart-qty">Qty<input data-qty="${i}" type="number" min="1" max="1000" value="${line.quantity}"></label><button type="button" class="remove-line" data-remove="${i}">Remove</button></div>`).join('')}</div>
-    <div class="order-total">${total!==null?`Estimated subtotal <strong>${cash(total)}</strong><small>All prices are negotiable. Delivery and processing fees confirmed separately.</small>`:'The farm will confirm your total before payment. All prices are negotiable.'}</div></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px"><button type="button" class="back-browse secondary">Add more birds</button><button type="button" class="go-details">Continue to checkout</button></div>`}`;
+    <div class="order-total">${total!==null?`Estimated subtotal <strong>${cash(total)}</strong><small>Prices are negotiable and include delivery. Any special delivery details are confirmed by the farm.</small>`:'The farm will confirm your total before payment. Prices are negotiable and include delivery.'}</div></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px"><button type="button" class="back-browse secondary">Add more animals</button><a class="button secondary" href="${ctx.wa('Hi Kings Delights Farms, I would like to negotiate the price for: '+cart.map(x=>x.productName+' ('+x.variantLabel+') x '+x.quantity).join(', ')+'. Please confirm availability and delivery.')}" target="_blank" rel="noopener">Would you like to negotiate?</a><button type="button" class="go-details">Continue to checkout</button></div>`}`;
     app.querySelector('.back-browse')?.addEventListener('click',()=>{step='browse';render();});
     app.querySelector('.go-details')?.addEventListener('click',()=>{step='details';render();});
     app.querySelectorAll('[data-qty]').forEach(input=>input.onchange=()=>{const n=Number(input.value);if(Number.isInteger(n)&&n>0&&n<=1000){cart[Number(input.dataset.qty)].quantity=n;renderBag();}});
