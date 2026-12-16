@@ -56,15 +56,15 @@ try{
   assert.ok(record.created);
   assert.equal((await call('customer?id='+id,undefined,token)).status,200);
   const appSource=readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
-  const summaryStart=appSource.indexOf('orderSummary=(d,id)=>');
+  const summaryStart=appSource.indexOf('function orderSummary(d,id)');
   const summaryEnd=appSource.indexOf('\nconst renderAdminBase=admin;',summaryStart);
   assert.ok(summaryStart>=0&&summaryEnd>summaryStart,'admin order details renderer must be present');
-  const renderOrderSummary=runInNewContext(`let orderSummary;${appSource.slice(summaryStart,summaryEnd)};orderSummary`,{cash:value=>'NGN '+value,esc:value=>String(value??''),s:{siteQuestions:[]}});
+  const renderOrderSummary=runInNewContext(`${appSource.slice(summaryStart,summaryEnd)};orderSummary`,{cash:value=>'NGN '+value,esc:value=>String(value??''),s:{siteQuestions:[]}});
   const detailHtml=renderOrderSummary(record.data,id);
   const whatsappHref=detailHtml.match(/href="(https:\/\/wa\.me\/[^"]+)"/)?.[1];
   assert.ok(whatsappHref,'admin order details should provide a WhatsApp action');
   assert.ok(whatsappHref.startsWith('https://wa.me/2348012345678?text='));
-  assert.match(new URL(whatsappHref).searchParams.get('text'),/Hello Amina Sample, thank you for your request/);
+  assert.match(new URL(whatsappHref).searchParams.get('text'),/Amina Sample, thank you for ordering.*make any changes/);
 
   variant.price=22000;
   assert.equal((await call('admin/settings',settings)).status,200);
