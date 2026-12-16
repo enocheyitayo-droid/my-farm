@@ -55,7 +55,7 @@ async function notifyAutomation(id,event) {
   const [quote]=await sql`SELECT data FROM quotes WHERE request_id=${id} ORDER BY created DESC LIMIT 1`;
   const [payment]=await sql`SELECT reference,amount,authorization_url,status FROM paystack_transactions WHERE request_id=${id} ORDER BY created DESC LIMIT 1`;
   const [invoice]=await sql`SELECT id,data FROM invoices WHERE request_id=${id} ORDER BY created DESC LIMIT 1`;
-  const payload={event,reference:id,created:r.created,status:r.status,payment:payment||null,customer:{name:r.data.name,phone:r.data.phone,email:r.data.email||'',address:r.data.address||'',area:r.data.area||'',whatsappOptIn:r.data.whatsappOptIn===true},customerLink:process.env.PUBLIC_URL?.startsWith('https://')?process.env.PUBLIC_URL.replace(/\/$/,'')+'/farms/customer#'+new URLSearchParams({id:r.id,token:r.token_value}):'',order:{kind:r.data.kind,products:r.data.products||[],preparation:r.data.preparation||'',fulfillment:r.data.fulfillment||'',date:r.data.date,window:r.data.window||'',totalEstimate:r.data.totalEstimate??null},quote:quote?.data||null,invoice:invoice?{id:invoice.id,...invoice.data}:null};
+  const payload={event,reference:id,created:r.created,status:r.status,payment:payment||null,customer:{name:r.data.name,phone:r.data.phone,email:r.data.email||'',address:r.data.address||'',area:r.data.area||'',whatsappOptIn:r.data.whatsappOptIn===true},customerLink:process.env.PUBLIC_URL?.startsWith('https://')?process.env.PUBLIC_URL.replace(/\/$/,'')+'/farms/customer#'+new URLSearchParams({id:r.id,token:r.token_value}):'',order:{kind:r.data.kind,products:r.data.products||[],preparation:r.data.preparation||'',fulfillment:r.data.fulfillment||'',date:r.data.date,window:r.data.window||'',totalEstimate:r.data.totalEstimate??null},quote:quote?.data||null,invoice:invoice?{...invoice.data,id:invoice.id}:null};
   const raw=JSON.stringify(payload),signature=createHmac('sha256',secret).update(raw).digest('hex');
   let status='Failed',detail='Webhook request failed';
   try{const response=await fetch(target,{method:'POST',headers:{'Content-Type':'application/json','X-KDF-Signature':signature,'X-KDF-Webhook-Secret':secret,'X-KDF-Event':event},body:raw,signal:AbortSignal.timeout(8000)});status=response.ok?'Accepted':'Failed';detail=response.ok?'n8n accepted the event':'n8n returned HTTP '+response.status;}catch{}
@@ -84,11 +84,17 @@ async function initializePaystack(requestId) {
   const [existing]=await sql`SELECT reference,amount,authorization_url,status FROM paystack_transactions WHERE request_id=${requestId} AND invoice_id=${invoice.id} AND status='pending' ORDER BY created DESC LIMIT 1`;
   if(existing?.authorization_url)return {status:existing.status,reference:existing.reference,url:existing.authorization_url,amount:existing.amount/100};
   const amount=integer(invoice.data.required,'required payment',1)*100,reference=uid('KDFPAY');
-  try{const response=await fetch('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({email:r.data.email,amount,currency:'NGN',reference,metadata:{request_id:requestId,invoice_id:invoice.id}}),signal:AbortSignal.timeout(15000)});const result=await response.json();if(!response.ok||!result.status||!result.data?.authorization_url)return {status:'Failed',detail:'Paystack could not initialize checkout'};await sql`INSERT INTO paystack_transactions(reference,request_id,invoice_id,amount,authorization_url,status,created) VALUES(${reference},${requestId},${invoice.id},${amount},${result.data.authorization_url},'pending',${now()})`;return {status:'pending',reference,url:result.data.authorization_url,amount:amount/100};}catch{return {status:'Failed',detail:'Paystack connection failed'};}
+  try{const response=await fetch('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({email:r.data.email,amount,currency:'NGN',reference,metadata:{request_id:requestId,invoice_id:invoice.id}}),signal:AbortSignal.timeout(15000)});const result=await response.json();if(!response.ok||!result.status||!result.data?.authorization_url)return {status:'Failed',detail:'Paystack could not initialize checkout'};await sql.begin(async tx=>{const [latest]=await tx`SELECT data FROM invoices WHERE id=${invoice.id} FOR UPDATE`;if(latest.data.required*100!==amount)throw Error("Invoice changed");await tx`INSERT INTO paystack_transactions(reference,request_id,invoice_id,amount,authorization_url,status,created) VALUES(${reference},${requestId},${invoice.id},${amount},${result.data.authorization_url},'pending',${now()})`;});return {status:'pending',reference,url:result.data.authorization_url,amount:amount/100};}catch{return {status:'Failed',detail:'Paystack connection failed'};}
 }
-function pdf(lines) {
-  let y=800;const text=lines.flatMap(l=>String(l).match(/.{1,90}/g)||['']).map(l=>{const escaped=l.replace(/[^\x20-\x7e]/g,' ').replace(/[\\()]/g,'\\$&');const s=`BT /F1 10 Tf 40 ${y} Td (${escaped}) Tj ET`;y-=17;return s;}).join('\n');
-  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`];let out='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(out));out+=`${i+1} 0 obj\n${o}\nendobj\n`;});const start=Buffer.byteLength(out);out+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;return Buffer.from(out);
+function billingFields(body){
+  const fields={};
+  for(const [key,max] of Object.entries({billTo:150,billingAddress:1000,deliveryMethod:80,issuedOn:10,customerReference:100,invoiceNote:1000})){
+    const value=String(body[key]??'').trim();
+    if(value.length>max)throw Error('Too long: '+key);
+    if(value||key==='customerReference'||key==='invoiceNote')fields[key]=value;
+  }
+  if(fields.issuedOn&&!/^\d{4}-\d{2}-\d{2}$/.test(fields.issuedOn))throw Error('Invalid issue date');
+  return fields;
 }
 async function rawBody(req) { if(req.body!==undefined) return Buffer.isBuffer(req.body)?req.body.toString('utf8'):typeof req.body==='string'?req.body:JSON.stringify(req.body); let value='';for await(const c of req){value+=c;if(value.length>65536)throw Error('Request too large');}return value; }
 function cookie(res,name,value,maxAge) { res.setHeader('Set-Cookie',`${name}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${process.env.NODE_ENV==='production'?'; Secure':''}`); }
@@ -137,15 +143,15 @@ export default async function handler(req,res) {
     }
     if(path==='customer'){const r=await requestAccess(req,url,true);return json(res,200,await summary(r,await isAdmin(req)));}
     if(path==='accept'){
-      const r=await requestAccess(req,url);const [q]=await sql`SELECT * FROM quotes WHERE request_id=${r.id} ORDER BY created DESC LIMIT 1`;if(!q)throw Error('No quote');if(new Date(q.data.expiry)<=new Date())throw Error('Quote expired');if(q.accepted)return json(res,200,{ok:true});const s=await getSettings();
-      await sql.begin(async tx=>{await tx`UPDATE quotes SET accepted=true WHERE id=${q.id}`;await tx`INSERT INTO invoices(id,request_id,quote_id,data,created) VALUES(${uid('INV')},${r.id},${q.id},${sql.json({...q.data,bank:s.bank})}::jsonb,${now()})`;await tx`UPDATE requests SET status='Awaiting Payment' WHERE id=${r.id}`;});await audit('customer','Quote accepted; invoice issued',r.id);await notify(r.id,'Invoice issued');const payment=await initializePaystack(r.id);const automation=await notifyAutomation(r.id,'payment_requested');return json(res,200,{ok:true,payment,automation});
+      const r=await requestAccess(req,url);const [q]=await sql`SELECT * FROM quotes WHERE request_id=${r.id} ORDER BY created DESC LIMIT 1`;if(!q)throw Error('No quote');if(new Date(q.data.expiry)<=new Date())throw Error('Quote expired');if(q.accepted||q.data.adminIssued)return json(res,200,{ok:true});const s=await getSettings();
+      await sql.begin(async tx=>{await tx`SELECT id FROM requests WHERE id=${r.id} FOR UPDATE`;const [latest]=await tx`SELECT id FROM quotes WHERE request_id=${r.id} ORDER BY created DESC LIMIT 1`;if(latest.id!==q.id)throw Error('Quote changed. Refresh your order.');await tx`UPDATE quotes SET accepted=true WHERE id=${q.id}`;await tx`INSERT INTO invoices(id,request_id,quote_id,data,created) VALUES(${uid('INV')},${r.id},${q.id},${sql.json({...q.data,bank:s.bank})}::jsonb,${now()})`;await tx`UPDATE requests SET status='Awaiting Payment' WHERE id=${r.id}`;});await audit('customer','Quote accepted; invoice issued',r.id);await notify(r.id,'Invoice issued');const payment=await initializePaystack(r.id);const automation=await notifyAutomation(r.id,'payment_requested');return json(res,200,{ok:true,payment,automation});
     }
     if(path==='payment'){
-      const r=await requestAccess(req,url);const [invoice]=await sql`SELECT id FROM invoices WHERE request_id=${r.id}`;if(!invoice)throw Error('Invoice required');integer(body.amount,'amount',1);await sql`INSERT INTO payments(id,request_id,amount,verified,details,created) VALUES(${uid('PAY')},${r.id},${body.amount},false,${String(body.details||'').slice(0,2000)},${now()})`;await audit('customer','Payment details submitted; awaiting verification',r.id);return json(res,200,{ok:true});
+      const r=await requestAccess(req,url);await sql.begin(async tx=>{const [invoice]=await tx`SELECT id FROM invoices WHERE request_id=${r.id} FOR UPDATE`;if(!invoice)throw Error('Invoice required');integer(body.amount,'amount',1);await tx`INSERT INTO payments(id,request_id,amount,verified,details,created) VALUES(${uid('PAY')},${r.id},${body.amount},false,${String(body.details||'').slice(0,2000)},${now()})`;});await audit('customer','Payment details submitted; awaiting verification',r.id);return json(res,200,{ok:true});
     }
     if(path==='change') {const r=await requestAccess(req,url);if(!['Cancelled','Reschedule Requested'].includes(body.status))throw Error('Invalid request');await audit('customer',body.status+': '+String(body.reason||'').slice(0,1000),r.id);await sql`UPDATE requests SET status='Reschedule Requested' WHERE id=${r.id}`;return json(res,200,{ok:true});}
     if(path==='pdf') {
-      const r=await requestAccess(req,url);const [invoice]=await sql`SELECT * FROM invoices WHERE request_id=${r.id} AND id=${url.searchParams.get('invoice')}`;if(!invoice)throw Error('Invoice not found');const d=invoice.data,s=await getSettings(),customer=r.data;const [paid]=await sql`SELECT COALESCE(SUM(amount),0)::int AS total FROM payments WHERE request_id=${r.id} AND verified=true`;const doc=pdf([s.brand,s.phone+' '+s.email,'Invoice '+invoice.id,'Booking '+r.id,'Customer: '+customer.name+' / '+customer.phone,'Visit: '+customer.date+' '+customer.window+' Africa/Lagos','Location: '+customer.address,...d.items.map(i=>`${i.label}: ${i.quantity} x NGN ${i.rate} = NGN ${i.quantity*i.rate}`),'Minimum visit charge: NGN '+d.minimum,'Discount: NGN '+d.discount,'Total: NGN '+d.total,'Verified payments: NGN '+paid.total,'Balance: NGN '+Math.max(0,d.total-paid.total),'Required payment: NGN '+d.required,'Due: '+d.due,'Status: '+(paid.total>=d.total?'Paid':paid.total?'Part paid':'Awaiting payment'),'Payment instructions: '+d.bank,'Terms: '+d.terms]);res.statusCode=200;res.setHeader('Content-Type','application/pdf');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Disposition',`attachment; filename="${invoice.id}.pdf"`);return res.end(doc);
+      const r=await requestAccess(req,url,true);const [invoice]=await sql`SELECT * FROM invoices WHERE request_id=${r.id} AND id=${url.searchParams.get('invoice')}`;if(!invoice)throw Error('Invoice not found');const s=await getSettings(),customer=r.data;const [paid]=await sql`SELECT COALESCE(SUM(amount),0)::int AS total FROM payments WHERE request_id=${r.id} AND verified=true`;const {invoicePdf}=await import('../lib/invoice.mjs');const doc=await invoicePdf(invoice,customer,s,paid.total);res.statusCode=200;res.setHeader('Content-Type','application/pdf');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Disposition',`attachment; filename="${invoice.id}.pdf"`);return res.end(doc);
     }
     if(path.startsWith('admin/')) {
       if(!await isAdmin(req))return json(res,401,{error:'Admin login required'});
@@ -154,8 +160,51 @@ export default async function handler(req,res) {
         if(req.method==='GET')return json(res,200,await getSettings());const s={...defaults,...body};integer(s.minimum,'minimum');if(s.depositPercent!==null)integer(s.depositPercent,'deposit percent',1,100);integer(s.openHour,'opening hour',0,23);integer(s.closeHour,'closing hour',s.openHour+1,24);integer(s.minutesPerBird,'duration',1,120);integer(s.travelBufferMinutes,'travel buffer',0,1440);integer(s.holdMinutes,'hold duration',1,10080);if(!Array.isArray(s.teams)||!Array.isArray(s.zones)||!Array.isArray(s.rates)||!Array.isArray(s.catalog))throw Error('Invalid settings');for(const p of s.catalog){if(!p.id||!p.name||!Array.isArray(p.variants)||p.variants.length>50)throw Error('Invalid catalog product');for(const v of p.variants){if(!v.id||!v.label||v.label.length>100||(v.price!==null&&(!Number.isSafeInteger(v.price)||v.price<0)))throw Error('Invalid catalog variant');}}for(const t of s.teams)integer(t.capacity,'team capacity',1,10000);await sql`UPDATE settings SET data=${sql.json(s)}::jsonb WHERE id=1`;await audit('admin','Settings updated');return json(res,200,{ok:true});
       }
       const [r]=await sql`SELECT * FROM requests WHERE id=${body.id}`;if(!r)throw Error('Request not found');
-      if(path==='admin/quote'){
-        const [locked]=await sql`SELECT id FROM quotes WHERE request_id=${r.id} AND accepted=true`;if(locked)throw Error('Accepted quote is immutable; agree changes separately before issuing an additional invoice');const s=await getSettings();const total=price(body.items,body.discount,s.minimum);integer(body.required,'required payment',1,total);if(!body.terms||!body.due||new Date(body.expiry)<=new Date())throw Error('Terms, due date and future expiry required');await sql`INSERT INTO quotes(id,request_id,data,accepted,created) VALUES(${uid('Q')},${r.id},${sql.json({...body,minimum:s.minimum,total})}::jsonb,false,${now()})`;await sql`UPDATE requests SET status='Under Review' WHERE id=${r.id}`;await audit('admin','Quote created',r.id);await notify(r.id,'Quote ready');const automation=r.data?.kind==='live'?await notifyAutomation(r.id,'quote_ready'):null;return json(res,200,{ok:true,total,automation});
+      if(path==='admin/customer-link'&&req.method==='POST'){
+        if(!r.token_value)throw Error('No private link available');
+        await audit('admin','Retrieved private customer link',r.id);
+        return json(res,200,{path:'/farms/customer#'+new URLSearchParams({id:r.id,token:r.token_value})});
+      }
+      if(path==='admin/invoice'&&req.method==='POST'){
+        const fields=billingFields(body);
+        if(!fields.billTo||!fields.issuedOn||!fields.deliveryMethod)throw Error('Complete invoice details');
+        fields.billingAddress=fields.billingAddress||'';
+        await sql.begin(async tx=>{
+          const [current]=await tx`SELECT data FROM invoices WHERE request_id=${r.id} AND id=${body.invoice} FOR UPDATE`;
+          if(!current?.data.items)throw Error("Invoice unavailable");
+          const revision=current.data.revision||0;
+          if(body.revision!==revision)throw Error("Refresh before editing");
+          const next={...current.data,...fields,revision:revision+1};
+          if(body.items){
+            const [locked]=await tx`SELECT 1 FROM payments WHERE request_id=${r.id} UNION ALL SELECT 1 FROM paystack_transactions WHERE request_id=${r.id} LIMIT 1`;
+            if(locked)throw Error("Payment activity recorded. Refresh to edit billing details only.");
+            const total=price(body.items,body.discount,current.data.minimum);
+            if(body.items.some(i=>typeof i.label!=="string"||!i.label.trim())||!body.due)throw Error("Enter descriptions and due date");
+            integer(body.required,"required payment",1,total);
+            Object.assign(next,{items:body.items,discount:body.discount,required:body.required,due:body.due,total});
+          }
+          await tx`UPDATE invoices SET data=${sql.json(next)}::jsonb WHERE request_id=${r.id} AND id=${body.invoice}`;
+          const action='Revised '+body.invoice+' v'+next.revision+' (NGN '+current.data.total+' to '+next.total+')';
+          await tx`INSERT INTO audit(actor,action,request_id,created) VALUES('admin',${action},${r.id},${now()})`;
+        });
+        return json(res,200,{ok:true});
+      }
+      if(path==='admin/quote'||path==='admin/issue'){
+        const [locked]=await sql`SELECT id FROM invoices WHERE request_id=${r.id}`;if(locked)throw Error('Accepted quote is immutable; agree changes separately before issuing an additional invoice');const s=await getSettings();const total=price(body.items,body.discount,s.minimum);if(body.items.some(i=>typeof i.label!=="string"||!i.label.trim()))throw Error("Enter descriptions");integer(body.required,'required payment',1,total);if(!body.terms||!body.due||new Date(body.expiry)<=new Date())throw Error('Terms, due date and future expiry required');const quote={...billingFields(body),items:body.items,required:body.required,terms:body.terms,due:body.due,expiry:body.expiry,discount:body.discount,minimum:s.minimum,total};
+        const quoteId=uid('Q'),direct=path==='admin/issue';
+        await sql.begin(async tx=>{
+          await tx`SELECT id FROM requests WHERE id=${r.id} FOR UPDATE`;
+          const [existing]=await tx`SELECT id FROM invoices WHERE request_id=${r.id}`;
+          if(existing)throw Error('An invoice already exists. Refresh to view it.');
+          if(direct)quote.adminIssued=true;
+          await tx`INSERT INTO quotes(id,request_id,data,accepted,created) VALUES(${quoteId},${r.id},${sql.json(quote)}::jsonb,false,${now()})`;
+          if(direct){
+            await tx`INSERT INTO invoices(id,request_id,quote_id,data,created) VALUES(${uid('INV')},${r.id},${quoteId},${sql.json({...quote,bank:s.bank})}::jsonb,${now()})`;
+            await tx`UPDATE requests SET status='Awaiting Payment' WHERE id=${r.id}`;
+          }else await tx`UPDATE requests SET status='Under Review' WHERE id=${r.id}`;
+        });
+        if(direct){await audit('admin','Invoice issued directly',r.id);return json(res,200,{ok:true,total});}
+        await audit('admin','Quote created',r.id);await notify(r.id,'Quote ready');const automation=r.data?.kind==='live'?await notifyAutomation(r.id,'quote_ready'):null;return json(res,200,{ok:true,total,automation});
       }
       if(path==='admin/hold'){
         const s=await getSettings(),team=s.teams.find(t=>t.name===body.team);if(!team)throw Error('Configure team first');const dt=new Date(body.start),parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',weekday:'short'}).formatToParts(dt).map(p=>[p.type,p.value]));const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday),date=`${parts.year}-${parts.month}-${parts.day}`;if(!s.workingDays.includes(day)||s.blockedDates.includes(date)||Number(parts.hour)<s.openHour)throw Error('Outside configured availability');const end=Number(body.start)+(body.workload*s.minutesPerBird+s.travelBufferMinutes)*60000;if(Number(parts.hour)+(end-Number(body.start))/3600000>s.closeHour)throw Error('Visit exceeds working hours');integer(Number(body.start),'start',Date.now());integer(Number(body.workload),'workload',1,10000);

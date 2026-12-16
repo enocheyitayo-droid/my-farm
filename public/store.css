@@ -109,3 +109,8 @@
   .checkout-steps li{font-size:11px;padding:10px 4px}
   .checkout-steps li::before{width:24px;height:24px;line-height:24px;font-size:11px}
 }
+
+.charge{display:grid;grid-template-columns:minmax(0,3fr) minmax(70px,1fr) minmax(110px,1.5fr) auto;gap:10px;align-items:end;margin-bottom:14px}
+.charge label,.charge input{min-width:0;margin:0;width:100%}
+.charge button{margin:0}
+@media(max-width:720px){.charge{grid-template-columns:1fr 2fr}.charge label:first-child{grid-column:1/-1}.charge button{grid-column:1/-1;justify-self:end}}

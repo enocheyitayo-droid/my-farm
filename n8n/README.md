@@ -20,4 +20,12 @@ The flow's order received message describes a request, not an accepted booking. 
 - `N8N_WEBHOOK_SECRET`: same secret entered in the validation node.
 - `PUBLIC_URL`: public HTTPS site URL, used to build the customer's secure order link.
 
-This project copy still uses SQLite and a long-running Node server. The Vercel/Postgres migration described in the deployment summary is not present here yet.
+## Daily order workflow
+
+1. Neon stores the order first. For live orders, the farm alert includes the reference, items and admin address. Open the dashboard and search for the reference.
+2. Use **Continue on WhatsApp** to review the draft and confirm changes. Mark the request Contacted. Automated customer updates require opt-in.
+3. Check prices and delivery. For confirmed orders choose **Generate invoice**, then download the PDF or copy the private customer link. Direct generation sends no message. Otherwise issue a quote. Acceptance generates the invoice and triggers the payment request event.
+4. **Edit invoice details** updates the same invoice and revision number. Amounts lock after payment submission or checkout creation. Re-download the PDF after changes. Share the private link only with the verified customer.
+5. Confirm bank transfers independently. Automated messages link to the private order page with the invoice and available payment options.
+
+The Vercel API uses PostgreSQL. n8n needs no Neon password. Keep execution data private because it may contain personal details and private links. Test with your own number before activation. A webhook acknowledgement only confirms receipt by n8n. Check the HTTP nodes for delivery errors.

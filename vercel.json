@@ -1,7 +1,7 @@
 {
   "outputDirectory": "public",
   "functions": {
-    "api/[...path].mjs": { "maxDuration": 30 }
+    "api/[...path].mjs": { "maxDuration": 30, "includeFiles": "node_modules/{pdfkit/js/data/**,@fontsource/noto-serif/files/noto-serif-{latin,latin-ext}-400-normal.woff}" }
   },
   "rewrites": [
     { "source": "/api/:match*", "destination": "/api/[...path]" },

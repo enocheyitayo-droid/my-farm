@@ -28,3 +28,24 @@ test('Neon JSONB objects and legacy strings render the same order and WhatsApp d
   assert.equal(decodeData('unchanged',{name:'details'}),'unchanged');
   await db.end();
 });
+
+import {invoiceEditor} from './public/invoice-editor.js';
+import {invoicePdf} from './lib/invoice.mjs';
+
+test('invoice editor carries delivery once and switches to billing corrections after acceptance',()=>{
+  const r={id:'sample',quotes:[],invoices:[],data:{products:[{productName:'Chicken',variantLabel:'Large',quantity:2,unitPrice:17000}],fulfillment:'delivery',pricing:{deliveryFee:2000}}};
+  const render=()=>invoiceEditor(r,{minimum:0},{esc:String,field:()=>'',text:()=>''});
+  const draft=render();
+  assert.equal(draft.match(/data-delivery="true"/g).length,1);
+  assert.match(draft,/value="2000"/);
+  r.invoices.push({id:'INV-1',created:new Date(),data:{}});
+  assert.match(render(),/Edit invoice details/);
+  assert.doesNotMatch(render(),/Issue quote/);
+});
+
+test('long invoice renders multiple PDF pages',async()=>{
+  const items=Array.from({length:30},()=>({label:'Chicken',quantity:1,rate:1000}));
+  const doc=await invoicePdf({id:'INV-1',created:new Date(),data:{items,total:30000,required:30000,due:'2027-01-01'}},{name:'Sample',address:'Example street'},{brand:'Test farm',phone:'08012345678'},0);
+  assert.equal(doc.subarray(0,4).toString(),'%PDF');
+  assert.ok(doc.toString('latin1').split('/Type /Page\n').length>2);
+});
