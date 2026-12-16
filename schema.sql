@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS requests (
   token_hash TEXT NOT NULL,
   token_value TEXT NOT NULL,
   data JSONB NOT NULL,
-  status TEXT NOT NULL DEFAULT 'Requested',
+  status TEXT NOT NULL DEFAULT 'New Request',
   created TIMESTAMPTZ NOT NULL DEFAULT now(),
   internal_notes TEXT NOT NULL DEFAULT ''
 );
